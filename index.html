@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Decision Wheel</title>
+    <style>
+        body {
+            background-color: #0f0f0f;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 450px;
+            height: 450px;
+            margin-top: 20px;
+        }
+
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid white;
+            position: relative;
+            overflow: hidden;
+            transition: transform 5s cubic-bezier(0.15, 0, 0.15, 1);
+            background: conic-gradient(
+                #ff9999 0deg 36deg,   /* Sleep */
+                #70d6ff 36deg 72deg,  /* Reply Messages */
+                #ff7043 72deg 108deg, /* Overthink */
+                #00e5ff 108deg 144deg,/* Be Productive */
+                #ff5252 144deg 180deg,/* Study */
+                #80b3ff 180deg 216deg,/* Go Gym */
+                #64ffda 216deg 252deg,/* Touch Grass */
+                #fff176 252deg 288deg,/* Clean Room */
+                #b39ddb 288deg 324deg,/* Fix Life */
+                #f06292 324deg 360deg /* Drink Water */
+            );
+        }
+
+        /* Label Styling */
+        .label {
+            position: absolute;
+            width: 50%;
+            height: 40px;
+            top: 50%;
+            left: 50%;
+            transform-origin: left center;
+            text-align: right;
+            padding-right: 20px;
+            box-sizing: border-box;
+            font-weight: bold;
+            font-size: 14px;
+            color: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            pointer-events: none;
+        }
+
+        /* Pointer / Needle */
+        .needle {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; 
+            height: 0; 
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 30px solid white;
+            z-index: 100;
+        }
+
+        .center-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 101;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        #spin-btn {
+            margin-top: 40px;
+            padding: 15px 50px;
+            font-size: 1.2rem;
+            background-color: #00c4a7;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 800;
+            letter-spacing: 1px;
+            transition: transform 0.2s;
+        }
+
+        #spin-btn:active { transform: scale(0.95); }
+        #spin-btn:disabled { background-color: #444; opacity: 0.7; }
+
+        .result-area {
+            margin-top: 30px;
+            text-align: center;
+            min-height: 100px;
+        }
+
+        .main-result { font-size: 1.8rem; font-weight: bold; margin-bottom: 10px; }
+        .gen-z-text { font-style: italic; color: #888; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+
+    <h1 style="margin-bottom: 5px;">🎡 Life Decision Wheel</h1>
+    <p style="margin-top: 0; color: #aaa;">Let fate decide your next move</p>
+
+    <div class="wheel-container">
+        <div class="needle"></div>
+        <div class="center-dot"></div>
+        <div id="wheel">
+            </div>
+    </div>
+
+    <button id="spin-btn">SPIN</button>
+
+    <div class="result-area" id="result-area" style="visibility: hidden;">
+        <div class="main-result">💀 The universe has spoken: <span style="color: #ff9999;">SLEEP 😴</span></div>
+        <div class="gen-z-text" id="random-msg"></div>
+    </div>
+
+    <script>
+        const wheel = document.getElementById('wheel');
+        const btn = document.getElementById('spin-btn');
+        const resultArea = document.getElementById('result-area');
+        const randomMsg = document.getElementById('random-msg');
+
+        const options = [
+            { text: "Sleep 😴", color: "#ff9999" },
+            { text: "Reply Messages 📱", color: "#70d6ff" },
+            { text: "Overthink 💭", color: "#ff7043" },
+            { text: "Be Productive 🚀", color: "#00e5ff" },
+            { text: "Study 📚", color: "#ff5252" },
+            { text: "Go Gym 💪", color: "#80b3ff" },
+            { text: "Touch Grass 🌿", color: "#64ffda" },
+            { text: "Clean Room 🧹", color: "#fff176" },
+            { text: "Fix Life 😌", color: "#b39ddb" },
+            { text: "Drink Water 💧", color: "#f06292" }
+        ];
+
+        const genZMessages = [
+            "The math is mathing, you need a nap.",
+            "Plot twist: the correct answer was sleep.",
+            "It's the main character energy for me.",
+            "No thoughts, just vibes and pillows.",
+            "Delusion is the solution, go to bed.",
+            "Go off bestie, do absolutely nothing.",
+            "Literally obsessed with this outcome for you."
+        ];
+
+        // Create labels dynamically
+        options.forEach((opt, i) => {
+            const label = document.createElement('div');
+            label.className = 'label';
+            // Each slice is 36 degrees. We rotate to the center of the slice (+18deg).
+            // We subtract 90 because CSS rotation starts from the right (3 o'clock).
+            label.style.transform = `rotate(${i * 36 + 18 - 90}deg)`;
+            label.innerHTML = `<span>${opt.text}</span>`;
+            wheel.appendChild(label);
+        });
+
+        let currentRotation = 0;
+
+        btn.addEventListener('click', () => {
+            btn.disabled = true;
+            resultArea.style.visibility = 'hidden';
+
+           
+            const extraSpins = 3600;
+            const targetLanding = Math.floor(Math.random() * 30) + 3; 
+           
+            currentRotation += (extraSpins - (currentRotation % 360) - targetLanding);
+            
+            wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                btn.disabled = false;
+                resultArea.style.visibility = 'visible';
+                randomMsg.innerText = genZMessages[Math.floor(Math.random() * genZMessages.length)];
+            }, 5000);
+        });
+    </script>
+</body>
+</html>
